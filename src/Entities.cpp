@@ -1,4 +1,5 @@
 #include "Entities.h"
+#include "ProceduralModels.h"
 #include "raymath.h"
 #include <algorithm>
 #include <cmath>
@@ -40,8 +41,8 @@ void Player::Update(float dt,const World& world,std::vector<Projectile>& shots,b
  velocityY-=16*dt;position.y+=velocityY*dt;if(position.y<=1.7f){position.y=1.7f;velocityY=0;grounded=true;}
  camera.position=position;camera.target=Vector3Add(position,Forward());
 }
-void Player::DrawModel() const{DrawCylinder({position.x,position.y-1.7f,position.z},.35f,.32f,1.4f,12,BROWN);DrawSphere(position,.25f,GOLD);}
-void Player::DrawArms() const{auto f=Forward();auto r=Vector3Normalize(Vector3CrossProduct(f,{0,1,0}));auto u=Vector3CrossProduct(r,f);auto p=Vector3Add(position,Vector3Scale(f,.65f-inventory.recoil*.13f));p=Vector3Add(p,Vector3Scale(u,-.24f-inventory.reloadAnimation*.3f));auto gun=Vector3Add(p,Vector3Scale(r,.28f));if(inventory.equipped==Weapon::Wrench){DrawCube(gun,.08f,.32f,.08f,GRAY);DrawCube(Vector3Add(gun,{0,.16f,0}),.19f,.09f,.1f,LIGHTGRAY);}else DrawCube(gun,.1f,.12f,inventory.equipped==Weapon::Shotgun?.55f:.32f,DARKGRAY);DrawSphere(Vector3Subtract(p,Vector3Scale(r,.28f)),.09f,SKYBLUE);}
+void Player::DrawModel() const{Geometry::Humanoid(Vector3Subtract(position,{0,1.7f,0}),yaw,0,BROWN,BEIGE);}
+void Player::DrawArms() const{auto f=Forward();auto r=Vector3Normalize(Vector3CrossProduct(f,{0,1,0}));auto u=Vector3CrossProduct(r,f);auto p=Vector3Add(position,Vector3Scale(f,.65f-inventory.recoil*.13f));p=Vector3Add(p,Vector3Scale(u,-.24f-inventory.reloadAnimation*.3f));Geometry::WeaponModel(inventory.equipped,Vector3Add(p,Vector3Scale(r,.28f)),f,r,u);DrawSphere(Vector3Subtract(p,Vector3Scale(r,.28f)),.09f,SKYBLUE);}
 void Enemy::Update(float dt,const World& world,Player& first,Player* second,std::vector<Projectile>& shots){
  if(!Alive())return;cooldown-=dt;if(stun>0){stun-=dt;return;}
  auto eye=Vector3Add(position,{0,1.4f,0});
@@ -57,7 +58,7 @@ void Enemy::Update(float dt,const World& world,Player& first,Player* second,std:
  else{target->health=std::max(0.f,target->health-(type==EnemyType::Heavy?24.f:12.f));cooldown=1.2f;}
  }
 }
-void Enemy::Draw() const{if(!Alive())return;DrawCylinder(position,.35f,.35f,1.6f,12,stun>0?SKYBLUE:type==EnemyType::Ranged?PURPLE:type==EnemyType::Heavy?DARKBROWN:MAROON);DrawSphere(Vector3Add(position,{0,1.65f,0}),.24f,BEIGE);}
+void Enemy::Draw() const{if(!Alive())return;Geometry::Humanoid(position,std::atan2(lastKnown.x-position.x,lastKnown.z-position.z),alerted&&stun<=0?float(GetTime())*8:0,stun>0?SKYBLUE:type==EnemyType::Ranged?PURPLE:type==EnemyType::Heavy?DARKBROWN:MAROON,BEIGE,type==EnemyType::Heavy?1.12f:1.f);}
 void UpdateCompanion(Player& p,const Player& leader,const World& world,const std::vector<Enemy>& enemies,std::vector<Projectile>& shots,float dt){
  if(p.health<=0)return;p.cooldown-=dt;auto d=Vector3Subtract(leader.position,p.position);d.y=0;
  if(Vector3Length(d)>2.6f){p.yaw=std::atan2(d.x,d.z);p.position=world.ResolveCollision(p.position,Vector3Add(p.position,Vector3Scale(Vector3Normalize(d),4.6f*dt)),.4f);}
