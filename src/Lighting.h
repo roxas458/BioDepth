@@ -38,7 +38,10 @@ public:
  vec3 n=length(normal)>.01?normalize(normal):vec3(0,1,0);
  vec3 illumination=vec3(.48,.65,.76)+lamp*vec3(1,.8,.55);
  for(int i=0;i<lightCount;i++){vec3 d=lightPos[i]-pos;float r2=dot(d,d);float diffuse=max(dot(n,d*inversesqrt(max(r2,.001))),0.0);illumination+=lightTint[i]*(.2+.8*diffuse)/(1.0+.45*r2);}
- vec3 lit=base.rgb*illumination;
+ vec3 viewDir=normalize(eyePos-pos);
+ vec3 spec=vec3(0);
+ for(int i=0;i<lightCount;i++){vec3 d=lightPos[i]-pos;vec3 h=normalize(normalize(d)+viewDir);spec+=lightTint[i]*pow(max(dot(n,h),0.0),24.0)/(1.0+dot(d,d));}
+ vec3 lit=base.rgb*illumination+spec*.35;
  float fog=1.0-exp(-length(pos-eyePos)*.045);
  finalColor=vec4(mix(lit,vec3(.025,.12,.17),fog),base.a);
  }
