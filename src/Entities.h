@@ -9,6 +9,7 @@ public:
  Inventory inventory;
  float mouseSensitivity=.0025f;
  bool grounded=true;
+ float walkPhase=0,walkBlend=0;
  PlasmidType plasmid=PlasmidType::ELECTRO_BOLT;
  Camera3D camera{};
  Player();
@@ -23,7 +24,7 @@ struct Enemy {
  float health=60,stun=0,cooldown=0;
  EnemyType type=EnemyType::Melee;
  bool alerted=false,looted=false;
- float memory=0;
+ float memory=0,walkPhase=0,deathTime=0,attackPose=0,hitPose=0,previousHealth=60;
  Vector3 lastKnown{};
  bool Alive() const {return health>0;}
  void Update(float dt,const World& world,Player& first,Player* second,std::vector<Projectile>& shots);
