@@ -5,7 +5,7 @@
 #include <string>
 namespace Net {
 constexpr uint16_t Port=27020;
-constexpr uint8_t Version=1;
+constexpr uint8_t Version=2;
 enum class Kind:uint8_t { Hello=1, Input=2, Snapshot=3 };
 struct Input {uint32_t sequence=0;uint16_t buttons=0;int16_t yaw=0,pitch=0;};
 inline void Put16(std::vector<uint8_t>& b,uint16_t v){b.push_back(v&255);b.push_back(v>>8);}
@@ -22,6 +22,7 @@ public:
  Session(const Session&)=delete;Session& operator=(const Session&)=delete;
  bool Host(){Close();if(!initialized)return false;ENetAddress a{};a.host=ENET_HOST_ANY;a.port=Port;host=enet_host_create(&a,1,2,0,0);server=host!=nullptr;return server;}
  bool Join(const std::string& ip){Close();if(!initialized)return false;ENetAddress a{};a.port=Port;if(enet_address_set_host_ip(&a,ip.c_str())!=0)return false;host=enet_host_create(nullptr,1,2,0,0);if(!host)return false;peer=enet_host_connect(host,&a,2,Version);if(!peer){Close();return false;}return true;}
+ uint32_t Ping()const{return connected&&peer?peer->roundTripTime:0;}
  bool Connected()const{return connected;}
  bool Hosting()const{return server;}
  bool Active()const{return host!=nullptr;}
