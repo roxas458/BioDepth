@@ -42,14 +42,22 @@ void Player::Update(float dt,const World& world,std::vector<Projectile>& shots,b
 }
 void Player::DrawModel() const{DrawCylinder({position.x,position.y-1.7f,position.z},.35f,.32f,1.4f,12,BROWN);DrawSphere(position,.25f,GOLD);}
 void Player::DrawArms() const{auto f=Forward();auto r=Vector3Normalize(Vector3CrossProduct(f,{0,1,0}));auto u=Vector3CrossProduct(r,f);auto p=Vector3Add(position,Vector3Scale(f,.65f-inventory.recoil*.13f));p=Vector3Add(p,Vector3Scale(u,-.24f-inventory.reloadAnimation*.3f));auto gun=Vector3Add(p,Vector3Scale(r,.28f));if(inventory.equipped==Weapon::Wrench){DrawCube(gun,.08f,.32f,.08f,GRAY);DrawCube(Vector3Add(gun,{0,.16f,0}),.19f,.09f,.1f,LIGHTGRAY);}else DrawCube(gun,.1f,.12f,inventory.equipped==Weapon::Shotgun?.55f:.32f,DARKGRAY);DrawSphere(Vector3Subtract(p,Vector3Scale(r,.28f)),.09f,SKYBLUE);}
-void Enemy::Update(float dt,const World& world,Player& first,Player* second){
+void Enemy::Update(float dt,const World& world,Player& first,Player* second,std::vector<Projectile>& shots){
  if(!Alive())return;cooldown-=dt;if(stun>0){stun-=dt;return;}
- Player* target=&first;if(second&&second->health>0&&(first.health<=0||Vector3Distance(position,second->position)<Vector3Distance(position,first.position)))target=second;
- if(target->health<=0)return;Vector3 d=Vector3Subtract(target->position,position);d.y=0;float dist=Vector3Length(d);
- if(dist>1.3f)position=world.ResolveCollision(position,Vector3Add(position,Vector3Scale(Vector3Normalize(d),3.2f*dt)),.4f);
- else if(cooldown<=0){target->health=std::max(0.f,target->health-12);cooldown=1.2f;}
+ auto eye=Vector3Add(position,{0,1.4f,0});
+ auto visible=[&](Vector3 target){auto d=Vector3Subtract(target,eye);float len=Vector3Length(d);if(len>12)return false;auto dir=Vector3Normalize(d);for(float t=.3f;t<len;t+=.2f)if(world.CheckProjectileCollision(Vector3Add(eye,Vector3Scale(dir,t)),.06f))return false;return true;};
+ Player* target=nullptr;float best=1000;
+ for(Player* p:{&first,second})if(p&&p->health>0){float dist=Vector3Distance(position,p->position);if(dist<best&&(visible(p->position)||(dist<18&&p->inventory.recoil>.7f))){target=p;best=dist;}}
+ if(target){alerted=true;memory=6;lastKnown=target->position;}else{memory-=dt;if(memory<=0){alerted=false;return;}}
+ Vector3 d=Vector3Subtract(lastKnown,position);d.y=0;float dist=Vector3Length(d);
+ bool ranged=type==EnemyType::Ranged;float reach=ranged?7.f:1.3f;
+ if(dist>reach||(!target&&dist>.4f)){float speed=type==EnemyType::Heavy?2.f:3.2f;position=world.ResolveCollision(position,Vector3Add(position,Vector3Scale(Vector3Normalize(d),speed*dt)),.4f);}
+ else if(target&&cooldown<=0&&visible(target->position)){
+ if(ranged){auto dir=Vector3Normalize(Vector3Subtract(target->position,eye));shots.push_back({Vector3Add(eye,Vector3Scale(dir,.55f)),Vector3Scale(dir,18),RED,10,1.5f,false,false});cooldown=1.5f;}
+ else{target->health=std::max(0.f,target->health-(type==EnemyType::Heavy?24.f:12.f));cooldown=1.2f;}
+ }
 }
-void Enemy::Draw() const{if(!Alive())return;DrawCylinder(position,.35f,.35f,1.6f,12,stun>0?SKYBLUE:MAROON);DrawSphere(Vector3Add(position,{0,1.65f,0}),.24f,BEIGE);}
+void Enemy::Draw() const{if(!Alive())return;DrawCylinder(position,.35f,.35f,1.6f,12,stun>0?SKYBLUE:type==EnemyType::Ranged?PURPLE:type==EnemyType::Heavy?DARKBROWN:MAROON);DrawSphere(Vector3Add(position,{0,1.65f,0}),.24f,BEIGE);}
 void UpdateCompanion(Player& p,const Player& leader,const World& world,const std::vector<Enemy>& enemies,std::vector<Projectile>& shots,float dt){
  if(p.health<=0)return;p.cooldown-=dt;auto d=Vector3Subtract(leader.position,p.position);d.y=0;
  if(Vector3Length(d)>2.6f){p.yaw=std::atan2(d.x,d.z);p.position=world.ResolveCollision(p.position,Vector3Add(p.position,Vector3Scale(Vector3Normalize(d),4.6f*dt)),.4f);}
