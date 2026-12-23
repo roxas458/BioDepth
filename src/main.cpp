@@ -9,6 +9,7 @@ int main(){
  std::array<std::vector<Enemy>,3> populations;
  populations[1]={Enemy{{-4,0,4}},Enemy{{5,0,6}}};
  populations[2]={Enemy{{4,0,-5},80},Enemy{{6,0,5},80},Enemy{{0,0,7},100}};
+ populations[1][1].type=EnemyType::Ranged;populations[2][0].type=EnemyType::Ranged;populations[2][2].type=EnemyType::Heavy;
  bool split=false;second.position={1.5f,1.7f,-7};
  RenderTexture2D left=LoadRenderTexture(640,720),right=LoadRenderTexture(640,720);
  while(!WindowShouldClose()){
@@ -46,14 +47,17 @@ int main(){
  first.mouseSensitivity=settings.sensitivity;
  first.Update(dt,world,shots);
  if(story.partnerAwakened){if(split)second.Update(dt,world,shots,true);else UpdateCompanion(second,first,world,enemies,shots,dt);}
- for(auto& e:enemies)e.Update(dt,world,first,story.partnerAwakened?&second:nullptr);
+ for(Player* p:{&first,story.partnerAwakened?&second:nullptr})if(p&&p->health>0){bool interact=p==&first?IsKeyPressed(KEY_F):IsKeyPressed(KEY_KP_3);if(interact){for(auto& e:enemies)if(!e.Alive()&&!e.looted&&Vector3Distance(p->position,e.position)<2.5f){e.looted=true;p->reserve+=6;p->inventory.shellReserve+=2;break;}Player* other=p==&first?&second:&first;if(story.partnerAwakened&&other->health<=0&&Vector3Distance(p->position,other->position)<2.5f)other->health=40;}}
+ if(first.health<=0&&(!story.partnerAwakened||second.health<=0)&&IsKeyPressed(KEY_ENTER)){first.health=100;second.health=100;first.position={0,1.7f,-4};second.position={1.5f,1.7f,-7};world.LoadLocation(LocationId::ATRIUM);shots.clear();}
+ for(auto& e:enemies)e.Update(dt,world,first,story.partnerAwakened?&second:nullptr,shots);
  for(auto it=shots.begin();it!=shots.end();){
  auto& p=*it;p.lifeTime-=dt;bool hit=false;
  int steps=std::max(1,int(Vector3Length(p.velocity)*dt/.1f)+1);
  for(int j=0;j<steps&&!hit;++j){
  p.position=Vector3Add(p.position,Vector3Scale(p.velocity,dt/steps));
  hit=world.CheckProjectileCollision(p.position,.08f);
- if(!hit)for(auto& e:enemies)if(e.Alive()&&CheckCollisionBoxSphere({Vector3Add(e.position,{-.4f,0,-.4f}),Vector3Add(e.position,{.4f,1.9f,.4f})},p.position,.08f)){
+ if(!hit&&!p.fromPlayer){for(Player* target:{&first,story.partnerAwakened?&second:nullptr})if(target&&target->health>0&&CheckCollisionBoxSphere({Vector3Add(target->position,{-.4f,-1.7f,-.4f}),Vector3Add(target->position,{.4f,.2f,.4f})},p.position,.08f)){target->health=std::max(0.f,target->health-p.damage);hit=true;break;}}
+ if(!hit&&p.fromPlayer)for(auto& e:enemies)if(e.Alive()&&CheckCollisionBoxSphere({Vector3Add(e.position,{-.4f,0,-.4f}),Vector3Add(e.position,{.4f,1.9f,.4f})},p.position,.08f)){
  e.health-=p.damage;if(p.isPlasmid)e.stun=3;if(!e.Alive())++story.enemiesDefeated;hit=true;break;}
  }
  if(hit||p.lifeTime<=0)it=shots.erase(it);else ++it;
@@ -71,7 +75,7 @@ int main(){
  BeginDrawing();ClearBackground({8,22,32,255});
  if(split){DrawTextureRec(left.texture,{0,0,640,-720},{0,0},WHITE);DrawTextureRec(right.texture,{0,0,640,-720},{640,0},WHITE);DrawRectangle(638,0,4,720,GOLD);hud(first,0,640);hud(second,640,640);}
  else{BeginMode3D(first.camera);scene(false);EndMode3D();hud(first,0,1280);}
- DrawText(story.objective.c_str(),20,120,18,RAYWHITE);
+ DrawText(story.objective.c_str(),20,120,18,RAYWHITE);if(first.health<=0&&(!story.partnerAwakened||second.health<=0))DrawText("ENTER - Return to Atrium",20,210,22,RED);DrawText("F - Loot / revive (P2: Num 3)",20,235,16,GOLD);
  if(!story.partnerAwakened&&world.currentLocation==LocationId::ATRIUM&&Vector3Distance(first.position,world.bathyspherePos)<3.5f)DrawText("E - Activate companion",20,150,20,GOLD);
  for(const auto& p:world.portals)if(Vector3Distance(first.position,p.position)<2.5f)DrawText(p.label.c_str(),20,180,20,p.locked?RED:GREEN);
  if(story.subtitleTimer>0)DrawText(story.subtitle.c_str(),20,680,20,GOLD);
