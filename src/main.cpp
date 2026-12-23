@@ -1,4 +1,5 @@
 #include "Entities.h"
+#include "Atmosphere.h"
 #include "Pickups.h"
 #include "SaveSystem.h"
 #include "GameInterface.h"
@@ -81,7 +82,7 @@ int main(){
  if(world.currentLocation==LocationId::MEDICAL_BAY&&cleared&&!story.labUnlocked){story.labUnlocked=true;story.objective="Return to the Atrium and enter the Plasmid Lab.";story.subtitle="Lab access granted.";story.subtitleTimer=7;save("checkpoint.sav");}
  if(world.currentLocation==LocationId::ATRIUM&&story.labUnlocked)for(auto& p:world.portals)if(p.targetLocation==LocationId::PLASMID_LAB)p.locked=false;
  if(world.currentLocation==LocationId::PLASMID_LAB&&cleared&&story.chapter==1){story.chapter=2;story.objective="Demo chapter complete.";story.subtitle="Reactor stabilized.";story.subtitleTimer=10;save("checkpoint.sav");}
- auto scene=[&](bool p2){world.Draw();for(const auto& item:items)item.Draw();if(p2){first.DrawModel();second.DrawArms();}else{first.DrawArms();if(story.partnerAwakened)second.DrawModel();}for(const auto& e:enemies)e.Draw();for(const auto& p:shots)DrawSphere(p.position,p.isPlasmid?.16f:.07f,p.color);};
+ auto scene=[&](bool p2){world.Draw();DrawAtmosphere(world,float(GetTime()));for(const auto& item:items)item.Draw();if(p2){first.DrawModel();second.DrawArms();}else{first.DrawArms();if(story.partnerAwakened)second.DrawModel();}for(const auto& e:enemies)e.Draw();for(const auto& p:shots)DrawSphere(p.position,p.isPlasmid?.16f:.07f,p.color);};
  auto hud=[&](const Player& p,int x,int width){DrawCircle(x+width/2,360,3,GOLD);DrawRectangle(x+12,12,240,92,Fade(BLACK,.7f));DrawText(TextFormat("Health: %.0f",p.health),x+22,22,20,RED);DrawText(TextFormat("EVE: %.0f",p.eve),x+22,48,20,SKYBLUE);DrawText(p.inventory.equipped==Weapon::Wrench?"Wrench":p.inventory.equipped==Weapon::Shotgun?TextFormat("Shotgun: %d / %d",p.inventory.shells,p.inventory.shellReserve):TextFormat("Revolver: %d / %d",p.ammo,p.reserve),x+22,74,20,GOLD);DrawText(TextFormat("Medkits: %d  EVE kits: %d",p.inventory.medkits,p.inventory.eveInjectors),x+22,102,16,RAYWHITE);if(p.health<=0)DrawText("DOWN",x+width/2-40,400,24,RED);};
  if(split){
  BeginTextureMode(left);ClearBackground({8,22,32,255});BeginMode3D(first.camera);scene(false);EndMode3D();EndTextureMode();
