@@ -53,7 +53,7 @@ int main(){
  EndDrawing();continue;
  }
  float dt=std::min(GetFrameTime(),.05f);bool client=net.Active()&&!net.Hosting();
- if(client){auto m=GetMouseDelta();clientYaw=std::remainder(clientYaw-m.x*settings.sensitivity,2*PI);clientPitch=Clamp(clientPitch-m.y*settings.sensitivity,-1.45f,1.45f);Net::Input i{++sequence,uint16_t((IsKeyDown(KEY_W)?1:0)|(IsKeyDown(KEY_S)?2:0)|(IsKeyDown(KEY_A)?4:0)|(IsKeyDown(KEY_D)?8:0)|(IsKeyDown(KEY_SPACE)?16:0)),int16_t(clientYaw*4096),int16_t(clientPitch*4096)};net.Send(Net::Encode(i));}
+ if(client){auto m=GetMouseDelta();clientYaw=std::remainder(clientYaw-m.x*settings.sensitivity,2*PI);clientPitch=Clamp(clientPitch-m.y*settings.sensitivity,-1.45f,1.45f);Net::Input i{++sequence,uint16_t((IsKeyDown(KEY_W)?1:0)|(IsKeyDown(KEY_S)?2:0)|(IsKeyDown(KEY_A)?4:0)|(IsKeyDown(KEY_D)?8:0)|(IsKeyDown(KEY_SPACE)?16:0)|(IsMouseButtonDown(MOUSE_BUTTON_LEFT)?32:0)|(IsMouseButtonDown(MOUSE_BUTTON_RIGHT)?64:0)|(IsKeyDown(KEY_R)?128:0)|(IsKeyDown(KEY_ONE)?256:0)|(IsKeyDown(KEY_TWO)?512:0)|(IsKeyDown(KEY_THREE)?1024:0)|(IsKeyDown(KEY_F)?2048:0)),int16_t(clientYaw*4096),int16_t(clientPitch*4096)};net.Send(Net::Encode(i));}
  if(!client){if(IsKeyPressed(KEY_F5)&&first.health>0)save("manual.sav");if(IsKeyPressed(KEY_F9))load("manual.sav");story.subtitleTimer-=dt;
  if(first.health>0&&IsKeyPressed(KEY_E)){
  if(!story.partnerAwakened&&world.currentLocation==LocationId::ATRIUM&&Vector3Distance(first.position,world.bathyspherePos)<3.5f){
@@ -72,8 +72,8 @@ int main(){
  first.mouseSensitivity=settings.sensitivity;
  auto oldPosition=first.position;size_t oldShots=shots.size();float oldReload=first.inventory.reloadAnimation;
  first.Update(dt,world,shots);audio.Update();stepTimer-=dt;if(stepTimer<=0&&first.grounded&&Vector3Distance(oldPosition,first.position)>.015f){audio.Step(first.position,first.camera);stepTimer=.38f;}if(first.inventory.reloadAnimation>oldReload)audio.Reload(first.position,first.camera);
- if(net.Hosting()&&net.Connected()){if(GetTime()-lastInput>.3)remote.buttons=0;Net::MoveRemote(second,remote,world,dt);}else if(story.partnerAwakened)UpdateCompanion(second,first,world,enemies,shots,dt);
- for(Player* p:{&first,story.partnerAwakened?&second:nullptr})if(p&&p->health>0){bool interact=p==&first&&IsKeyPressed(KEY_F);if(interact){for(auto& e:enemies)if(!e.Alive()&&!e.looted&&Vector3Distance(p->position,e.position)<2.5f){e.looted=true;p->reserve+=6;p->inventory.shellReserve+=2;break;}Player* other=p==&first?&second:&first;if(story.partnerAwakened&&other->health<=0&&Vector3Distance(p->position,other->position)<2.5f)other->health=40;}}
+ if(net.Hosting()&&net.Connected()){if(GetTime()-lastInput>.3)remote.buttons=0;Net::MoveRemote(second,remote,world,dt,shots);}else if(story.partnerAwakened)UpdateCompanion(second,first,world,enemies,shots,dt);
+ for(Player* p:{&first,story.partnerAwakened?&second:nullptr})if(p&&p->health>0){bool interact=p==&first?IsKeyPressed(KEY_F):(net.Hosting()&&net.Connected()&&(remote.buttons&2048));if(interact){for(auto& e:enemies)if(!e.Alive()&&!e.looted&&Vector3Distance(p->position,e.position)<2.5f){e.looted=true;p->reserve+=6;p->inventory.shellReserve+=2;break;}Player* other=p==&first?&second:&first;if(story.partnerAwakened&&other->health<=0&&Vector3Distance(p->position,other->position)<2.5f)other->health=40;}}
  if(first.health<=0&&(!story.partnerAwakened||second.health<=0)&&IsKeyPressed(KEY_ENTER)){if(!load("checkpoint.sav"))newGame();}
  for(auto& item:items){item.Collect(first);if(story.partnerAwakened)item.Collect(second);}
  for(auto& e:enemies)e.Update(dt,world,first,story.partnerAwakened?&second:nullptr,shots);
