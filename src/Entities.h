@@ -1,0 +1,24 @@
+#pragma once
+#include "World.h"
+class Player {
+public:
+ Vector3 position{0,1.7f,-4};
+ float yaw=0,pitch=0,velocityY=0,health=100,eve=100,cooldown=0,plasmidCooldown=0;
+ int ammo=6,reserve=36;
+ bool grounded=true;
+ PlasmidType plasmid=PlasmidType::ELECTRO_BOLT;
+ Camera3D camera{};
+ Player();
+ Vector3 Forward() const;
+ void Update(float dt,const World& world,std::vector<Projectile>& shots,bool second=false);
+ void DrawModel() const;
+ void DrawArms() const;
+};
+struct Enemy {
+ Vector3 position;
+ float health=60,stun=0,cooldown=0;
+ bool Alive() const {return health>0;}
+ void Update(float dt,const World& world,Player& first,Player* second);
+ void Draw() const;
+};
+void UpdateCompanion(Player& partner,const Player& leader,const World& world,const std::vector<Enemy>& enemies,std::vector<Projectile>& shots,float dt);
