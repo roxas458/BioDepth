@@ -1,10 +1,13 @@
 #pragma once
 #include "World.h"
+#include "Inventory.h"
 class Player {
 public:
  Vector3 position{0,1.7f,-4};
  float yaw=0,pitch=0,velocityY=0,health=100,eve=100,cooldown=0,plasmidCooldown=0;
  int ammo=6,reserve=36;
+ Inventory inventory;
+ float mouseSensitivity=.0025f;
  bool grounded=true;
  PlasmidType plasmid=PlasmidType::ELECTRO_BOLT;
  Camera3D camera{};
