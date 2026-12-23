@@ -1,0 +1,63 @@
+#include "Entities.h"
+#include "raymath.h"
+#include <algorithm>
+#include <array>
+int main(){
+ InitWindow(1280,720,"BioDepth - Underwater FPS");SetTargetFPS(60);DisableCursor();
+ World world;Player first,second;StoryState story;std::vector<Projectile> shots;
+ std::array<std::vector<Enemy>,3> populations;
+ populations[1]={Enemy{{-4,0,4}},Enemy{{5,0,6}}};
+ populations[2]={Enemy{{4,0,-5},80},Enemy{{6,0,5},80},Enemy{{0,0,7},100}};
+ bool split=false;second.position={1.5f,1.7f,-7};
+ RenderTexture2D left=LoadRenderTexture(640,720),right=LoadRenderTexture(640,720);
+ while(!WindowShouldClose()){
+ float dt=std::min(GetFrameTime(),.05f);story.subtitleTimer-=dt;
+ if(story.partnerAwakened&&IsKeyPressed(KEY_F2))split=!split;
+ if(first.health>0&&IsKeyPressed(KEY_E)){
+ if(!story.partnerAwakened&&world.currentLocation==LocationId::ATRIUM&&Vector3Distance(first.position,world.bathyspherePos)<3.5f){
+ story.partnerAwakened=true;story.objective="Clear the Medical Bay.";story.subtitle="Companion online. Press F2 for local co-op.";story.subtitleTimer=7;
+ }else{
+ for(size_t i=0;i<world.portals.size();++i){
+ const auto portal=world.portals[i];
+ if(Vector3Distance(first.position,portal.position)>=2.5f)continue;
+ if(portal.locked&&!story.labUnlocked){story.subtitle="Access denied. Clear the Medical Bay first.";story.subtitleTimer=4;break;}
+ world.LoadLocation(portal.targetLocation);first.position=portal.spawnPoint;second.position=Vector3Add(portal.spawnPoint,{1.2f,0,0});first.velocityY=second.velocityY=0;shots.clear();break;
+ }
+ }
+ }
+ auto& enemies=populations[static_cast<size_t>(world.currentLocation)];
+ first.Update(dt,world,shots);
+ if(story.partnerAwakened){if(split)second.Update(dt,world,shots,true);else UpdateCompanion(second,first,world,enemies,shots,dt);}
+ for(auto& e:enemies)e.Update(dt,world,first,story.partnerAwakened?&second:nullptr);
+ for(auto it=shots.begin();it!=shots.end();){
+ auto& p=*it;p.lifeTime-=dt;bool hit=false;
+ int steps=std::max(1,int(Vector3Length(p.velocity)*dt/.1f)+1);
+ for(int j=0;j<steps&&!hit;++j){
+ p.position=Vector3Add(p.position,Vector3Scale(p.velocity,dt/steps));
+ hit=world.CheckProjectileCollision(p.position,.08f);
+ if(!hit)for(auto& e:enemies)if(e.Alive()&&CheckCollisionBoxSphere({Vector3Add(e.position,{-.4f,0,-.4f}),Vector3Add(e.position,{.4f,1.9f,.4f})},p.position,.08f)){
+ e.health-=p.damage;if(p.isPlasmid)e.stun=3;if(!e.Alive())++story.enemiesDefeated;hit=true;break;}
+ }
+ if(hit||p.lifeTime<=0)it=shots.erase(it);else ++it;
+ }
+ bool cleared=std::none_of(enemies.begin(),enemies.end(),[](const Enemy& e){return e.Alive();});
+ if(world.currentLocation==LocationId::MEDICAL_BAY&&cleared&&!story.labUnlocked){story.labUnlocked=true;story.objective="Return to the Atrium and enter the Plasmid Lab.";story.subtitle="Lab access granted.";story.subtitleTimer=7;}
+ if(world.currentLocation==LocationId::ATRIUM&&story.labUnlocked)for(auto& p:world.portals)if(p.targetLocation==LocationId::PLASMID_LAB)p.locked=false;
+ if(world.currentLocation==LocationId::PLASMID_LAB&&cleared&&story.chapter==1){story.chapter=2;story.objective="Demo chapter complete.";story.subtitle="Reactor stabilized.";story.subtitleTimer=10;}
+ auto scene=[&](bool p2){world.Draw();if(p2){first.DrawModel();second.DrawArms();}else{first.DrawArms();if(story.partnerAwakened)second.DrawModel();}for(const auto& e:enemies)e.Draw();for(const auto& p:shots)DrawSphere(p.position,p.isPlasmid?.16f:.07f,p.color);};
+ auto hud=[&](const Player& p,int x,int width){DrawCircle(x+width/2,360,3,GOLD);DrawRectangle(x+12,12,240,92,Fade(BLACK,.7f));DrawText(TextFormat("Health: %.0f",p.health),x+22,22,20,RED);DrawText(TextFormat("EVE: %.0f",p.eve),x+22,48,20,SKYBLUE);DrawText(TextFormat("Ammo: %d / %d",p.ammo,p.reserve),x+22,74,20,GOLD);if(p.health<=0)DrawText("DOWN",x+width/2-40,400,24,RED);};
+ if(split){
+ BeginTextureMode(left);ClearBackground({8,22,32,255});BeginMode3D(first.camera);scene(false);EndMode3D();EndTextureMode();
+ BeginTextureMode(right);ClearBackground({8,22,32,255});BeginMode3D(second.camera);scene(true);EndMode3D();EndTextureMode();
+ }
+ BeginDrawing();ClearBackground({8,22,32,255});
+ if(split){DrawTextureRec(left.texture,{0,0,640,-720},{0,0},WHITE);DrawTextureRec(right.texture,{0,0,640,-720},{640,0},WHITE);DrawRectangle(638,0,4,720,GOLD);hud(first,0,640);hud(second,640,640);}
+ else{BeginMode3D(first.camera);scene(false);EndMode3D();hud(first,0,1280);}
+ DrawText(story.objective.c_str(),20,120,18,RAYWHITE);
+ if(!story.partnerAwakened&&world.currentLocation==LocationId::ATRIUM&&Vector3Distance(first.position,world.bathyspherePos)<3.5f)DrawText("E - Activate companion",20,150,20,GOLD);
+ for(const auto& p:world.portals)if(Vector3Distance(first.position,p.position)<2.5f)DrawText(p.label.c_str(),20,180,20,p.locked?RED:GREEN);
+ if(story.subtitleTimer>0)DrawText(story.subtitle.c_str(),20,680,20,GOLD);
+ EndDrawing();
+ }
+ UnloadRenderTexture(left);UnloadRenderTexture(right);CloseWindow();return 0;
+}
