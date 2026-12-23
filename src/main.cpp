@@ -1,9 +1,10 @@
 #include "Entities.h"
+#include "GameInterface.h"
 #include "raymath.h"
 #include <algorithm>
 #include <array>
 int main(){
- InitWindow(1280,720,"BioDepth - Underwater FPS");SetTargetFPS(60);DisableCursor();
+ InitWindow(1280,720,"BioDepth - Underwater FPS");InitAudioDevice();GameSettings settings;settings.Load();settings.Apply();GameScreen screen=GameScreen::MainMenu;GameScreen previous=screen;SetExitKey(KEY_NULL);
  World world;Player first,second;StoryState story;std::vector<Projectile> shots;
  std::array<std::vector<Enemy>,3> populations;
  populations[1]={Enemy{{-4,0,4}},Enemy{{5,0,6}}};
@@ -11,6 +12,22 @@ int main(){
  bool split=false;second.position={1.5f,1.7f,-7};
  RenderTexture2D left=LoadRenderTexture(640,720),right=LoadRenderTexture(640,720);
  while(!WindowShouldClose()){
+ if(IsKeyPressed(KEY_ESCAPE)){if(screen==GameScreen::Playing){screen=GameScreen::Paused;EnableCursor();}else if(screen==GameScreen::Paused){screen=GameScreen::Playing;DisableCursor();}}
+ if(screen!=GameScreen::Playing){
+ BeginDrawing();ClearBackground({8,22,32,255});DrawText("BIODEPTH",GetScreenWidth()/2-110,65,40,GOLD);
+ if(screen==GameScreen::Settings){
+ if(MenuButton(TextFormat("FPS limit: %d",settings.fps),150))settings.fps=settings.fps==60?120:60;
+ if(MenuButton(TextFormat("Volume: %.0f%%",settings.volume*100),205))settings.volume=settings.volume>=.99f?0:std::min(1.f,settings.volume+.2f);
+ if(MenuButton(TextFormat("Mouse sensitivity: %.4f",settings.sensitivity),260))settings.sensitivity=settings.sensitivity>=.005f?.001f:settings.sensitivity+.001f;
+ if(MenuButton(settings.fullscreen?"Fullscreen: On":"Fullscreen: Off",315))settings.fullscreen=!settings.fullscreen;
+ if(MenuButton("Apply and return",370)){settings.Apply();settings.Save();screen=previous;}
+ }else{
+ if(MenuButton(screen==GameScreen::Paused?"Resume":"Start game",180)){screen=GameScreen::Playing;DisableCursor();}
+ if(MenuButton("Settings",235)){previous=screen;screen=GameScreen::Settings;}
+ if(MenuButton("Quit",290)){EndDrawing();break;}
+ }
+ EndDrawing();continue;
+ }
  float dt=std::min(GetFrameTime(),.05f);story.subtitleTimer-=dt;
  if(story.partnerAwakened&&IsKeyPressed(KEY_F2))split=!split;
  if(first.health>0&&IsKeyPressed(KEY_E)){
@@ -59,5 +76,5 @@ int main(){
  if(story.subtitleTimer>0)DrawText(story.subtitle.c_str(),20,680,20,GOLD);
  EndDrawing();
  }
- UnloadRenderTexture(left);UnloadRenderTexture(right);CloseWindow();return 0;
+ UnloadRenderTexture(left);UnloadRenderTexture(right);CloseAudioDevice();CloseWindow();return 0;
 }
