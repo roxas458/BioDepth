@@ -5,8 +5,9 @@ void World::LoadLocation(LocationId loc){
  currentLocation=loc; walls.clear(); portals.clear();
  float s=loc==LocationId::ATRIUM?12:loc==LocationId::MEDICAL_BAY?10:11;
  auto wall=[&](Vector3 a,Vector3 b,Color c,bool glass=false){walls.push_back({{a,b},c,glass});};
- wall({-s,0,-s-.5f},{s,6,-s},DARKGRAY);
- wall({-s,0,s},{s,6,s+.5f},DARKGRAY);
+ Color interior=loc==LocationId::ATRIUM?Color{36,58,65,255}:loc==LocationId::MEDICAL_BAY?Color{62,83,77,255}:Color{45,39,67,255};
+ wall({-s,0,-s-.5f},{s,6,-s},interior);
+ wall({-s,0,s},{s,6,s+.5f},interior);
  wall({-s-.5f,0,-s},{-s,6,s},Color{40,140,170,110},true);
  wall({s,0,-s},{s+.5f,6,s},Color{40,140,170,110},true);
  if(loc==LocationId::ATRIUM){
@@ -24,6 +25,9 @@ void World::LoadLocation(LocationId loc){
 }
 void World::Draw() const{
  DrawPlane({0,0,0},{30,30},Color{25,30,35,255});
+ float s=currentLocation==LocationId::ATRIUM?12:currentLocation==LocationId::MEDICAL_BAY?10:11;
+ for(int x=-int(s);x<int(s);++x)for(int z=-int(s);z<int(s);++z)DrawCube({x+.5f,.015f,z+.5f},.97f,.03f,.97f,(x+z)%2==0?Color{53,62,64,255}:Color{35,43,47,255});
+ for(int i=-1;i<=1;i+=2)DrawCube({i*1.5f,.04f,0},.08f,.02f,s*2,Color{160,115,55,255});
  DrawCube({0,6.1f,0},30,.2f,30,Color{15,22,28,255});
  DrawSphere({-18,3,-4},1.2f,SKYBLUE);
  DrawSphere({18,4,5},1.5f,SKYBLUE);
