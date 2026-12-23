@@ -1,5 +1,6 @@
 #pragma once
 #include "Inventory.h"
+#include "Materials.h"
 #include "raylib.h"
 #include "raymath.h"
 #include <cmath>
@@ -7,7 +8,7 @@ namespace Geometry {
 inline void Rod(Vector3 a,Vector3 b,float radius,Color color){DrawCylinderEx(a,b,radius,radius,10,color);}
 inline void WeaponModel(Weapon weapon,Vector3 p,Vector3 f,Vector3 r,Vector3 u){
  auto at=[&](float x,float y,float z){return Vector3Add(p,Vector3Add(Vector3Scale(r,x),Vector3Add(Vector3Scale(u,y),Vector3Scale(f,z))));};
- Color steel{95,110,115,255},brass{168,117,57,255},wood{91,51,32,255};
+ Color steel=GetSurface(Surface::Steel).tint,brass=GetSurface(Surface::Brass).tint,wood=GetSurface(Surface::Wood).tint;
  if(weapon==Weapon::Wrench){Rod(at(0,-.12f,0),at(0,.23f,.12f),.035f,steel);Rod(at(-.09f,.23f,.12f),at(.09f,.23f,.12f),.045f,steel);for(float x:{-.09f,.09f})Rod(at(x,.23f,.12f),at(x,.33f,.12f),.035f,steel);}
  else{bool shotgun=weapon==Weapon::Shotgun;Rod(at(0,0,-.08f),at(0,0,shotgun?.48f:.23f),shotgun?.047f:.035f,steel);Rod(at(0,-.04f,-.08f),at(0,-.18f,-.16f),.052f,wood);Rod(at(0,-.035f,-.04f),at(0,-.035f,.09f),.065f,brass);if(shotgun)Rod(at(0,-.06f,.12f),at(0,-.06f,.32f),.06f,wood);}
 }
